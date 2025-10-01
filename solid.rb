@@ -37,7 +37,8 @@ class CreditPaymentProcessor < PaymentProcessor
   end
 
   def pay(order)
-    puts "Processing credit payment type"
+    puts "Processing credit payment type with Stripe payment gateway"
+    StripeProxy.charge(@security_code, order.total_price)
     puts "Verifying security code #{@security_code}"
     order.mark_paid
   end
@@ -52,7 +53,8 @@ class DebitPaymentProcessor < PaymentProcessor
 
   def pay(order)
     if @verified
-      puts "Processing debit payment type"
+      puts "Processing debit payment type with Stripe payment gateway"
+      StripeProxy.charge(@security_code, order.total_price)
       puts "Verifying security code #{@security_code}"
       order.mark_paid
     end
@@ -68,10 +70,17 @@ class PaypalPaymentProcessor < PaymentProcessor
 
   def pay(order)
     if @verified
-      puts "Processing paypal payment type"
+      puts "Processing paypal payment type with Stripe payment gateway"
+      StripeProxy.charge(@email_address, order.total_price)
       puts "Verifying email address #{@email_address}"
       order.mark_paid
     end
+  end
+end
+
+class StripeProxy
+  def self.charge(account, price)
+    puts "Calling Stripe API to actually charge user"
   end
 end
 
