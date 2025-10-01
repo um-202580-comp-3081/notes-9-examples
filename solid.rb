@@ -20,21 +20,20 @@ class Order
 end
 
 class PaymentProcessor
-  def auth_sms(code)
-    raise NotImplementedError, "PaymentProcessor is abstract"
-  end
   def pay(order)
     raise NotImplementedError, "PaymentProcessor is abstract"
+  end
+end
+
+module SMSAuth
+  def auth_sms(code)
+    @verified = true
   end
 end
 
 class CreditPaymentProcessor < PaymentProcessor
   def initialize(security_code)
     @security_code = security_code
-  end
-
-  def auth_sms(code)
-    raise NotImplementedError, "Credit payments do not use SMS auth"
   end
 
   def pay(order)
@@ -44,13 +43,11 @@ class CreditPaymentProcessor < PaymentProcessor
   end
 end
 class DebitPaymentProcessor < PaymentProcessor
+  include SMSAuth
+
   def initialize(security_code)
     @security_code = security_code
     @verified = false
-  end
-
-  def auth_sms(code)
-    @verified = true
   end
 
   def pay(order)
@@ -62,13 +59,11 @@ class DebitPaymentProcessor < PaymentProcessor
   end
 end
 class PaypalPaymentProcessor < PaymentProcessor
+  include SMSAuth
+
   def initialize(email_address)
     @email_address = email_address
     @verified = false
-  end
-
-  def auth_sms(code)
-    @verified = true
   end
 
   def pay(order)
