@@ -20,6 +20,9 @@ class Order
 end
 
 class PaymentProcessor
+  def auth_sms(code)
+    raise NotImplementedError, "PaymentProcessor is abstract"
+  end
   def pay(order)
     raise NotImplementedError, "PaymentProcessor is abstract"
   end
@@ -28,6 +31,10 @@ end
 class CreditPaymentProcessor < PaymentProcessor
   def initialize(security_code)
     @security_code = security_code
+  end
+
+  def auth_sms(code)
+    raise NotImplementedError, "Credit payments do not use SMS auth"
   end
 
   def pay(order)
@@ -39,23 +46,37 @@ end
 class DebitPaymentProcessor < PaymentProcessor
   def initialize(security_code)
     @security_code = security_code
+    @verified = false
+  end
+
+  def auth_sms(code)
+    @verified = true
   end
 
   def pay(order)
-    puts "Processing debit payment type"
-    puts "Verifying security code #{@security_code}"
-    order.mark_paid
+    if @verified
+      puts "Processing debit payment type"
+      puts "Verifying security code #{@security_code}"
+      order.mark_paid
+    end
   end
 end
 class PaypalPaymentProcessor < PaymentProcessor
   def initialize(email_address)
     @email_address = email_address
+    @verified = false
+  end
+
+  def auth_sms(code)
+    @verified = true
   end
 
   def pay(order)
-    puts "Processing paypal payment type"
-    puts "Verifying email address #{@email_address}"
-    order.mark_paid
+    if @verified
+      puts "Processing paypal payment type"
+      puts "Verifying email address #{@email_address}"
+      order.mark_paid
+    end
   end
 end
 
@@ -66,5 +87,6 @@ order.add_item("Mouse", 1, 25)
 
 puts "Total: $#{order.total_price}"
 processor = PaypalPaymentProcessor.new("gary@email.com")
+processor.auth_sms("384567")
 processor.pay(order)
 puts order.status
