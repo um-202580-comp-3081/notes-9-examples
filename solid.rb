@@ -20,25 +20,39 @@ class Order
 end
 
 class PaymentProcessor
-  def pay(order, payment_type, security_code)
-    if payment_type == "debit"
-      puts "Processing debit payment type"
-      puts "Verifying security code #{security_code}"
-      order.mark_paid
-    elsif payment_type == "credit"
-      puts "Processing credit payment type"
-      puts "Verifying security code #{security_code}"
-      order.mark_paid
-    else
-      raise ArgumentError, "Unknown payment type #{payment_type}"
-    end
+  def pay(order, security_code)
+    raise NotImplementedError, "PaymentProcessor is abstract"
   end
 end
+
+class CreditPaymentProcessor < PaymentProcessor
+  def pay(order, security_code)
+    puts "Processing credit payment type"
+    puts "Verifying security code #{security_code}"
+    order.mark_paid
+  end
+end
+class DebitPaymentProcessor < PaymentProcessor
+  def pay(order, security_code)
+    puts "Processing debit payment type"
+    puts "Verifying security code #{security_code}"
+    order.mark_paid
+  end
+end
+class PaypalPaymentProcessor < PaymentProcessor
+  def pay(order, security_code)
+    puts "Processing paypal payment type"
+    puts "Verifying security code #{security_code}"
+    order.mark_paid
+  end
+end
+
 
 order = Order.new
 order.add_item("Computer", 1, 750)
 order.add_item("Mouse", 1, 25)
 
 puts "Total: $#{order.total_price}"
-PaymentProcessor.new.pay(order, "debit", "734")
+processor = PaypalPaymentProcessor.new
+processor.pay(order, "734")
 puts order.status
