@@ -32,13 +32,14 @@ module SMSAuth
 end
 
 class CreditPaymentProcessor < PaymentProcessor
-  def initialize(security_code)
+  def initialize(security_code, gateway:)
+    @gateway = gateway
     @security_code = security_code
   end
 
   def pay(order)
     puts "Processing credit payment type with Stripe payment gateway"
-    StripeProxy.charge(@security_code, order.total_price)
+    @gateway.charge(@security_code, order.total_price)
     puts "Verifying security code #{@security_code}"
     order.mark_paid
   end
@@ -46,7 +47,8 @@ end
 class DebitPaymentProcessor < PaymentProcessor
   include SMSAuth
 
-  def initialize(security_code)
+  def initialize(security_code, gateway:)
+    @gateway = gateway
     @security_code = security_code
     @verified = false
   end
@@ -54,7 +56,7 @@ class DebitPaymentProcessor < PaymentProcessor
   def pay(order)
     if @verified
       puts "Processing debit payment type with Stripe payment gateway"
-      StripeProxy.charge(@security_code, order.total_price)
+      @gateway.charge(@security_code, order.total_price)
       puts "Verifying security code #{@security_code}"
       order.mark_paid
     end
@@ -63,7 +65,8 @@ end
 class PaypalPaymentProcessor < PaymentProcessor
   include SMSAuth
 
-  def initialize(email_address)
+  def initialize(email_address, gateway:)
+    @gateway = gateway
     @email_address = email_address
     @verified = false
   end
@@ -71,7 +74,7 @@ class PaypalPaymentProcessor < PaymentProcessor
   def pay(order)
     if @verified
       puts "Processing paypal payment type with Stripe payment gateway"
-      StripeProxy.charge(@email_address, order.total_price)
+      @gateway.charge(@email_address, order.total_price)
       puts "Verifying email address #{@email_address}"
       order.mark_paid
     end
@@ -90,7 +93,7 @@ order.add_item("Computer", 1, 750)
 order.add_item("Mouse", 1, 25)
 
 puts "Total: $#{order.total_price}"
-processor = PaypalPaymentProcessor.new("gary@email.com")
+processor = PaypalPaymentProcessor.new("gary@email.com", gateway: StripeProxy)
 processor.auth_sms("384567")
 processor.pay(order)
 puts order.status
